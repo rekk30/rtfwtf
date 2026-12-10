@@ -140,7 +140,7 @@ func (c *Converter) ConvertBytes(b []byte) (Result, error) {
 
 // FromReader converts RTF read from r.
 func (c *Converter) FromReader(r io.Reader) (string, error) {
-	if r == nil || (reflect.ValueOf(r).Kind() == reflect.Ptr && reflect.ValueOf(r).IsNil()) {
+	if r == nil || (reflect.ValueOf(r).Kind() == reflect.Pointer && reflect.ValueOf(r).IsNil()) {
 		return "", fmt.Errorf("nil reader")
 	}
 	lim := c.opts.limits.MaxInputBytes
