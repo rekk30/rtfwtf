@@ -608,6 +608,7 @@ func (s *Sink) writeRow(r mdRow, cols int, empty bool) {
 // Markdown text escaping, link destinations and image targets.
 
 func appendMDURL(dst *render.Buffer, href string) {
+	const hex = "0123456789ABCDEF"
 	dst.AddByte('<')
 	for i := 0; i < len(href); i++ {
 		c := href[i]
@@ -622,8 +623,20 @@ func appendMDURL(dst *render.Buffer, href string) {
 			dst.AddString("%7C")
 		case '\\':
 			dst.AddString("%5C")
+		case '&':
+			dst.AddString("&amp;")
+		case '"':
+			dst.AddString("%22")
+		case '\'':
+			dst.AddString("%27")
 		default:
-			dst.AddByte(c)
+			if c < 0x20 || c == 0x7f {
+				dst.AddByte('%')
+				dst.AddByte(hex[c>>4])
+				dst.AddByte(hex[c&0x0f])
+			} else {
+				dst.AddByte(c)
+			}
 		}
 	}
 	dst.AddByte('>')

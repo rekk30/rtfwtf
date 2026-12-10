@@ -1,6 +1,8 @@
 package rtfwtf
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -120,6 +122,21 @@ func TestMalformedBestEffortAndStrict(t *testing.T) {
 	}
 	if _, err := strict.FromBytes([]byte(`{\rtf1\ansi Hello`)); err == nil {
 		t.Fatal("strict accepted unbalanced input")
+	}
+}
+
+func TestConvertStopsOnContextCancellation(t *testing.T) {
+	var sb strings.Builder
+	sb.WriteString(`{\rtf1\ansi `)
+	for i := 0; i < 2048; i++ {
+		sb.WriteString(`a\par `)
+	}
+	sb.WriteString(`}`)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := NewDefault().Convert(ctx, []byte(sb.String())); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
 	}
 }
 

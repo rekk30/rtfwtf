@@ -90,6 +90,59 @@ func TestMarkdownLinks(t *testing.T) {
 	}
 }
 
+func TestMarkdownDropsUnsafeLinks(t *testing.T) {
+	cases := []struct{ name, url string }{
+		{"javascript", "javascript:alert(1)"},
+		{"javascript case", "JaVaScRiPt:alert(1)"},
+		{"data", "data:text/html,<script>"},
+		{"vbscript", "vbscript:msgbox(1)"},
+		{"entity colon", "javascript&#58;alert(1)"},
+		{"hex entity letter", "&#x6a;avascript:alert(1)"},
+		{"percent colon", "javascript%3Aalert(1)"},
+		{"percent letter", "%6Aavascript:alert(1)"},
+		{"encoded data", "data%3Atext/html,foo"},
+		{"raw tab", "java\tscript:alert(1)"},
+		{"raw nul", "java\x00script:alert(1)"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			in := `{\rtf1\ansi{\field{\*\fldinst HYPERLINK "` + tc.url + `"}{\fldrslt click}}}\par`
+			got := mustMarkdown(t, in)
+			if strings.Contains(got, "](") {
+				t.Fatalf("unsafe link emitted: %q", got)
+			}
+			if !strings.Contains(got, "click") {
+				t.Fatalf("link text missing: %q", got)
+			}
+		})
+	}
+}
+
+func TestMarkdownLinkDestinationEscaped(t *testing.T) {
+	in := `{\rtf1\ansi{\field{\*\fldinst HYPERLINK "https://example.com/a b?x=1&y=two's"}{\fldrslt click}}}\par`
+	got := mustMarkdown(t, in)
+	want := "[click](<https://example.com/a%20b?x=1&amp;y=two%27s>)\n"
+	if got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}
+
+func TestMarkdownImageDestinationEscaped(t *testing.T) {
+	src := "https://cdn.example/a'b\"c&d|e\\f<g>h\x01i\tj\nk\rl"
+	c, err := New(
+		WithFormat(FormatMarkdown),
+		WithImageHandler(func(context.Context, Image) (string, error) { return src, nil }),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := mustConvert(t, c, `{\rtf1\ansi{\pict\pngblip\picw1\pich1 89504e470d0a1a0a}}`)
+	want := "![embedded image](<https://cdn.example/a%27b%22c&amp;d%7Ce%5Cf%3Cg%3Eh%01i%09j%20k%20l>)\n"
+	if res.Output != want {
+		t.Fatalf("got %q want %q", res.Output, want)
+	}
+}
+
 func TestMarkdownTable(t *testing.T) {
 	in := `{\rtf1\ansi\trowd\trhdr\cellx1000\cellx2000\intbl A\cell B\cell\row\trowd\cellx1000\cellx2000\intbl 1\cell 2\cell\row\pard\par}`
 	got := mustMarkdown(t, in)

@@ -88,7 +88,15 @@ func (p *parser) reset(ctx context.Context, src []byte) {
 func (p *parser) run() (Result, error) {
 	p.sink.BeginDocument()
 	var tk token
+	tokens := 0
 	for {
+		// Poll cancellation periodically so a long parse stops promptly.
+		if tokens&1023 == 0 {
+			if err := p.ctx.Err(); err != nil {
+				return Result{}, err
+			}
+		}
+		tokens++
 		p.sc.next(&tk)
 		if tk.kind == tokEOF {
 			break
@@ -105,27 +113,28 @@ func (p *parser) run() (Result, error) {
 	if (len(p.stack) != 1 || p.malformed) && p.opts.strict {
 		return Result{}, ErrMalformed
 	}
-	var out []byte
+	var out string
 	var outputs map[Format]string
 	if p.multi != nil {
 		outputs = make(map[Format]string, len(p.multi.formats))
 		total := 0
 		for i, s := range p.multi.sinks {
 			b := s.Bytes()
-			outputs[p.multi.formats[i]] = string(b)
+			str := string(b)
+			outputs[p.multi.formats[i]] = str
 			total += len(b)
 			if p.multi.formats[i] == p.opts.format {
-				out = b
+				out = str
 			}
 		}
 		p.st.SetOutputBytes(total)
 	} else {
-		out = p.sink.Bytes()
+		out = string(p.sink.Bytes())
 		p.st.SetOutputBytes(len(out))
 	}
 	rep := p.st.Report()
 	return Result{
-		Output:  string(out),
+		Output:  out,
 		Outputs: outputs,
 		Format:  p.opts.format,
 		Report: Report{

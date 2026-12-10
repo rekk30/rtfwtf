@@ -1,6 +1,7 @@
 package rtfwtf
 
 import (
+	"html"
 	"strings"
 	"unicode/utf8"
 )
@@ -122,12 +123,12 @@ func quoted(s string) string {
 
 func safeURL(u string) string {
 	u = strings.TrimSpace(u)
-	if u == "" {
+	if u == "" || hasURLControl(u) {
 		return ""
 	}
-	l := strings.ToLower(u)
-	if strings.HasPrefix(l, "javascript:") || strings.HasPrefix(l, "vbscript:") ||
-		strings.HasPrefix(l, "data:") {
+	probe := urlSchemeProbe(u)
+	if strings.HasPrefix(probe, "javascript:") || strings.HasPrefix(probe, "vbscript:") ||
+		strings.HasPrefix(probe, "data:") {
 		return ""
 	}
 	if strings.HasPrefix(u, "#") || strings.HasPrefix(u, "/") {
@@ -142,4 +143,38 @@ func safeURL(u string) string {
 		return u
 	}
 	return ""
+}
+
+// urlSchemeProbe decodes entities and percent escapes, drops ASCII whitespace
+// and control bytes, and lowercases the result. It catches obfuscated forms of
+// javascript:, vbscript: and data: before the scheme check.
+func urlSchemeProbe(u string) string {
+	p := html.UnescapeString(u)
+	var b strings.Builder
+	b.Grow(len(p))
+	for i := 0; i < len(p); i++ {
+		c := p[i]
+		if c == '%' && i+2 < len(p) {
+			hi, ok1 := hexVal(p[i+1])
+			lo, ok2 := hexVal(p[i+2])
+			if ok1 && ok2 {
+				c = hi<<4 | lo
+				i += 2
+			}
+		}
+		if c <= ' ' || c == 0x7f {
+			continue
+		}
+		b.WriteByte(c)
+	}
+	return strings.ToLower(b.String())
+}
+
+func hasURLControl(u string) bool {
+	for i := 0; i < len(u); i++ {
+		if u[i] < 0x20 || u[i] == 0x7f {
+			return true
+		}
+	}
+	return false
 }
