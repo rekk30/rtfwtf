@@ -35,6 +35,9 @@ type Sink struct {
 
 	rowOpen bool
 
+	tablePending bool
+	tableSpec    render.TableSpec
+
 	savedLink     render.RunStyle
 	savedLinkOpen bool
 	linkOpen      bool
@@ -56,6 +59,8 @@ func (s *Sink) Reset(st *render.State, limit, hint int) {
 	s.blockTag = ""
 	s.lists = s.lists[:0]
 	s.rowOpen = false
+	s.tablePending = false
+	s.tableSpec = render.TableSpec{}
 	s.savedLink = render.RunStyle{}
 	s.savedLinkOpen = false
 	s.linkOpen = false
@@ -149,13 +154,38 @@ func (s *Sink) EndList() {
 }
 
 func (s *Sink) BeginTable() {
-	s.out.AddString("<table>")
+	s.tablePending = true
+	s.tableSpec = render.TableSpec{}
 	s.rowOpen = false
 	s.cells = s.cells[:0]
 }
 
+func (s *Sink) SetTableWidth(spec render.TableSpec) {
+	if s.tablePending {
+		s.tableSpec = spec
+	}
+}
+
+func (s *Sink) flushTable() {
+	if !s.tablePending {
+		return
+	}
+	s.tablePending = false
+	var attrs [1][2]string
+	n := 0
+	if s.tableSpec.WidthPct > 0 {
+		attrs[0] = [2]string{"width", strconv.FormatFloat(s.tableSpec.WidthPct, 'f', -1, 64) + "%"}
+		n = 1
+	} else if s.tableSpec.WidthPx > 0 {
+		attrs[0] = [2]string{"width", strconv.Itoa(s.tableSpec.WidthPx)}
+		n = 1
+	}
+	openTag(&s.out, "table", attrs[:n])
+}
+
 func (s *Sink) EndTable() {
 	s.closeStyleInto(&s.out)
+	s.flushTable()
 	s.out.AddString("</table>")
 	s.rowOpen = false
 	s.savedLink = render.RunStyle{}
@@ -200,6 +230,7 @@ func (s *Sink) EndRow() {
 		s.rowOpen = false
 		return
 	}
+	s.flushTable()
 	s.out.AddString("<tr>")
 	for _, c := range s.cells {
 		tag := "td"

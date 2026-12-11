@@ -269,6 +269,8 @@ type parser struct {
 
 	tableOpen         bool
 	tableClosePending bool
+	tableWidthUnit    int
+	tableWidthValue   int
 	row               rowState
 
 	paraOpen  bool

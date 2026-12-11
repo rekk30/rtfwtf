@@ -39,6 +39,12 @@ type CellSpec struct {
 	TrimBreak bool
 }
 
+// TableSpec carries the declared table width. WidthPct is in percent.
+type TableSpec struct {
+	WidthPx  int
+	WidthPct float64
+}
+
 // ImageEvent is one embedded image.
 type ImageEvent struct {
 	Src      string
@@ -59,6 +65,7 @@ type Sink interface {
 	BeginList(ordered bool, level int)
 	EndList()
 	BeginTable()
+	SetTableWidth(spec TableSpec)
 	EndTable()
 	BeginRow()
 	EndCell(spec CellSpec)

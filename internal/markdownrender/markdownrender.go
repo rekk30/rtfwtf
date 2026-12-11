@@ -484,6 +484,8 @@ func (s *Sink) BeginTable() {
 	s.rowRagged = false
 }
 
+func (s *Sink) SetTableWidth(spec render.TableSpec) {}
+
 func (s *Sink) BeginRow() {
 	s.rowOpen = true
 	s.row = mdRow{first: len(s.cells), last: len(s.cells)}

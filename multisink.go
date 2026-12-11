@@ -79,6 +79,12 @@ func (m *multiSink) BeginTable() {
 	}
 }
 
+func (m *multiSink) SetTableWidth(spec render.TableSpec) {
+	for _, s := range m.sinks {
+		s.SetTableWidth(spec)
+	}
+}
+
 func (m *multiSink) EndTable() {
 	for _, s := range m.sinks {
 		s.EndTable()

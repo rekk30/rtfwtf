@@ -152,6 +152,14 @@ func TestMarkdownTable(t *testing.T) {
 	}
 }
 
+func TestMarkdownTableIgnoresWidth(t *testing.T) {
+	got := mustMarkdown(t, `{\rtf1\ansi\trowd\trwWidth4900\trftsWidth2\cellx480\cellx975\intbl A\cell B\cell\row\pard\par}`)
+	want := "|  |  |\n| --- | --- |\n| A | B |\n"
+	if got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}
+
 func TestMarkdownTableWithoutHeader(t *testing.T) {
 	c, err := New(WithFormat(FormatMarkdown))
 	if err != nil {

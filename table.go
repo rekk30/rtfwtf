@@ -12,7 +12,22 @@ func (p *parser) startTable() {
 	p.closeLists()
 	p.sink.BeginTable()
 	p.tableOpen = true
+	p.tableWidthUnit, p.tableWidthValue = 0, 0
 	p.row = rowState{}
+}
+
+func (p *parser) emitTableWidth() {
+	if p.tableWidthValue <= 0 {
+		return
+	}
+	switch p.tableWidthUnit {
+	case 1:
+		if px := p.tableWidthValue / 15; px > 0 {
+			p.sink.SetTableWidth(render.TableSpec{WidthPx: px})
+		}
+	case 2:
+		p.sink.SetTableWidth(render.TableSpec{WidthPct: float64(p.tableWidthValue) / 50})
+	}
 }
 
 func (p *parser) ensureRow(st *state) {

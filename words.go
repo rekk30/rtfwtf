@@ -37,6 +37,8 @@ const (
 	wPnlvlblt
 	wTrowd
 	wTrhdr
+	wTrftsWidth
+	wTrwWidth
 	wIntbl
 	wClmrg
 	wCellx
@@ -130,7 +132,8 @@ func init() {
 		"fs": wFs, "ql": wQl, "qr": wQr, "qc": wQc, "qj": wQj, "plain": wPlain,
 		"outlinelevel": wOutlinelevel, "s": wS, "ls": wLs, "ilvl": wIlvl,
 		"levelnfc": wLevelnfc, "pnlvlbody": wPnlvlbody, "pnlvlblt": wPnlvlblt,
-		"trowd": wTrowd, "trhdr": wTrhdr, "intbl": wIntbl,
+		"trowd": wTrowd, "trhdr": wTrhdr,
+		"trftsWidth": wTrftsWidth, "trwWidth": wTrwWidth, "intbl": wIntbl,
 		"clmrg": wClmrg, "cellx": wCellx, "cell": wCell, "nestcell": wNestcell,
 		"row": wRow, "nestrow": wNestrow, "pngblip": wPngblip,
 		"jpegblip": wJpegblip, "dibitmap": wDibitmap, "wmetafile": wWmetafile,

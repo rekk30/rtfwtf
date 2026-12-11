@@ -68,6 +68,7 @@ func (p *parser) reset(ctx context.Context, src []byte) {
 	p.listID, p.listNFC = 0, -1
 	p.tableOpen = false
 	p.tableClosePending = false
+	p.tableWidthUnit, p.tableWidthValue = 0, 0
 	p.widthsBuf = p.widthsBuf[:0]
 	p.mergesBuf = p.mergesBuf[:0]
 	p.row = rowState{}

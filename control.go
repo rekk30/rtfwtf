@@ -222,6 +222,16 @@ func (p *parser) consumeControl(tk *token) {
 		p.startRow()
 	case wTrhdr:
 		p.row.header = true
+	case wTrftsWidth:
+		if tk.hasArg && st.itap <= 1 {
+			p.tableWidthUnit = tk.arg
+			p.emitTableWidth()
+		}
+	case wTrwWidth:
+		if tk.hasArg && st.itap <= 1 {
+			p.tableWidthValue = tk.arg
+			p.emitTableWidth()
+		}
 	case wIntbl:
 		if st.itap > 1 {
 			st.inTable = true

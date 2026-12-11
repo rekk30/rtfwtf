@@ -83,6 +83,38 @@ func TestTable(t *testing.T) {
 	}
 }
 
+func TestTableWidth(t *testing.T) {
+	cases := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{
+			name: "percent value before unit",
+			in:   `{\rtf1\ansi\trowd\trwWidth4900\trftsWidth2\cellx480\cellx975\intbl A\cell B\cell\row\pard\par}`,
+			want: `<table width="98%">`,
+		},
+		{
+			name: "percent unit before value",
+			in:   `{\rtf1\ansi\trowd\trftsWidth2\trwWidth4900\cellx480\cellx975\intbl A\cell B\cell\row\pard\par}`,
+			want: `<table width="98%">`,
+		},
+		{
+			name: "twips",
+			in:   `{\rtf1\ansi\trowd\trftsWidth1\trwWidth3000\cellx1000\cellx2000\intbl A\cell B\cell\row\pard\par}`,
+			want: `<table width="200">`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := must(t, tc.in)
+			if !strings.Contains(got, tc.want) {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestList(t *testing.T) {
 	got := must(t, `{\rtf1\ansi\pard\ls1\ilvl0 first\par\pard\ls1\ilvl0 second\par}`)
 	if !strings.Contains(got, "<ul>") || strings.Count(got, "<li>") != 2 {
